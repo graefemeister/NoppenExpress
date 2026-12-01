@@ -611,6 +611,59 @@ class AppLocalizationsNl extends AppLocalizations {
   String get tuning_battery_cutoff_recommended => 'Aanbevolen voor LiPo';
 
   @override
+  String get tuning_battery_cutoff_hint =>
+      'Tip: Voor standaard wegwerpbatterijen (bijv. in de LEGO Hub) wordt \'Uit\' (0%) aanbevolen om de volledige capaciteit te benutten. Voor oplaadbare batterijen (LiPo / NiMH, bijv. in S-Brick of Circuit Cube) beschermt 5–10% tegen diepontlading.';
+
+  @override
   String get battery_cutoff_triggered =>
       'Batterijbescherming: Trein rustig gestopt wegens lage batterij';
+
+  @override
+  String get port_behavior_motor => 'Motor';
+
+  @override
+  String get port_behavior_toggle => 'Schakelaar';
+
+  @override
+  String get port_behavior_momentary => 'Drukknop';
+
+  @override
+  String get port_behavior_directional => 'Richtingsafhankelijk';
+
+  @override
+  String get port_behavior_polarity => 'Poolomkeerder';
+
+  @override
+  String get port_custom_name => 'Naam';
+
+  @override
+  String get port_icon_label => 'Icoon';
+
+  @override
+  String get port_intensity_label => 'Intensiteit / Vermogen';
+
+  @override
+  String get port_fade_label => 'Fading';
+
+  @override
+  String get port_auto_off_label => 'Auto-stop';
+
+  @override
+  String get port_auto_off_disabled => 'Uit';
+
+  @override
+  String get port_invert_polarity => 'Polariteit omkeren';
+
+  @override
+  String get train_color_label => 'Treinkleur (LED)';
+
+  @override
+  String get train_color_auto => 'Automatisch';
+
+  @override
+  String get train_color_hint =>
+      'LED-kleur op de afstandsbediening en LEGO Hub.';
+
+  @override
+  String get port_keep_on_at_stop => 'Aan laten bij stilstand';
 }

@@ -133,10 +133,12 @@ class _TrainControlPanelState extends State<TrainControlPanel> {
       setState(() => _isConnecting = true);
       try {
         await master.connectAndInitialize();
+        master.syncDirectionalPorts();
         for (final s in slaves) {
           if (!s.isRunning) {
             try {
               await s.connectAndInitialize();
+              s.syncDirectionalPorts();
             } catch (e) {
               debugPrint("Slave ${s.name} Verbindungsfehler: $e");
             }
@@ -210,13 +212,34 @@ class _TrainControlPanelState extends State<TrainControlPanel> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(
-                            widget.train.name,
-                            style: const TextStyle(
-                              fontSize: 32,
-                              fontWeight: FontWeight.bold,
-                            ),
-                            overflow: TextOverflow.ellipsis,
+                          Row(
+                            children: [
+                              if (TrainLedColors.byCode(config.trainColor) != null) ...[
+                                Container(
+                                  width: 14,
+                                  height: 14,
+                                  decoration: BoxDecoration(
+                                    color: TrainLedColors.byCode(config.trainColor)!.color,
+                                    shape: BoxShape.circle,
+                                    border: Border.all(
+                                      color: Theme.of(context).dividerColor,
+                                      width: 1.2,
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 10),
+                              ],
+                              Expanded(
+                                child: Text(
+                                  widget.train.name,
+                                  style: const TextStyle(
+                                    fontSize: 32,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                            ],
                           ),
                           Text(
                             _getProtocolDisplayName(config.protocol),
@@ -496,13 +519,13 @@ class _TrainControlPanelState extends State<TrainControlPanel> {
           Wrap(
             spacing: 8.0,
             runSpacing: 8.0,
+            crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               if (config.protocol == 'lego_duplo')
-                ..._buildDuploControls(isConnected)
-              else if (config.protocol == 'pfxbrick')
-                ..._buildDynamicPFxControls(isConnected)
-              else
-                ..._buildStandardControls(isConnected, config.portSettings),
+                ..._buildDuploControls(isConnected),
+              if (config.protocol == 'pfxbrick')
+                ..._buildDynamicPFxControls(isConnected),
+              ..._buildStandardControls(isConnected, config.portSettings),
             ],
           ),
 
@@ -518,10 +541,10 @@ class _TrainControlPanelState extends State<TrainControlPanel> {
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
                 color: Theme.of(context).brightness == Brightness.dark
-                    ? Colors.amber.withOpacity(0.1)
+                    ? Colors.amber.withValues(alpha: 0.1)
                     : Colors.amber.shade50,
                 borderRadius: BorderRadius.circular(10),
-                border: Border.all(color: Colors.amber.withOpacity(0.3)),
+                border: Border.all(color: Colors.amber.withValues(alpha: 0.3)),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -641,119 +664,330 @@ class _TrainControlPanelState extends State<TrainControlPanel> {
     }).toList();
   }
 
-  // GEFIXT: Komplett dynamische Zubehör-Buttons anhand der Port-Einstellungen
+  // GEFIXT: Komplett dynamische Zubehör-Buttons anhand der PortConfig (inkl. Multi-Hub-Gruppierung)
   List<Widget> _buildStandardControls(
     bool isConnected,
     Map<String, String> portSettings,
   ) {
-    final lightPorts = portSettings.entries
-        .where((entry) => entry.value.contains('light'))
-        .toList();
-    lightPorts.sort((a, b) => a.key.compareTo(b.key));
+    return _buildDynamicPortControls();
+  }
 
-    final bool hasDoorPort = portSettings.values.any((role) => role == 'door');
+  List<Widget> _buildDynamicPortControls() {
+    final groups = widget.train.buildPortActionGroups();
+    if (groups.isEmpty) return [];
 
-    final List<Widget> controls = [];
+    return groups.map((group) {
+      switch (group.behavior) {
+        case PortBehavior.toggle:
+          return _buildTogglePortControl(group);
+        case PortBehavior.momentary:
+          return _buildMomentaryPortControl(group);
+        case PortBehavior.directional:
+          return _buildDirectionalPortControl(group);
+        case PortBehavior.polaritySwitch:
+          return _buildPolaritySwitchPortControl(group);
+        case PortBehavior.motor:
+          return const SizedBox.shrink();
+      }
+    }).toList();
+  }
 
-    if (lightPorts.length == 1) {
-      final portKey = lightPorts.first.key;
-      final bool isPortOn = widget.train.isPortLightOn(portKey);
-      controls.add(
-        FilterChip(
-          showCheckmark: false,
-          selected: isPortOn,
-          selectedColor: Colors.yellow.shade600,
-          avatar: Icon(
-            isPortOn ? Icons.lightbulb : Icons.lightbulb_outline,
-            color: isPortOn ? Colors.black87 : Colors.blueGrey,
-            size: 18,
-          ),
-          label: Text(
-            context.l10n.light,
-            style: TextStyle(
-              color: isPortOn ? Colors.black87 : null,
-              fontWeight: isPortOn
-                  ? FontWeight.bold
-                  : FontWeight.normal,
-            ),
-          ),
-          onSelected: isConnected
-              ? (bool val) {
-                  widget.train.togglePortLight(portKey, val);
-                  setState(() {});
-                  widget.onStateChanged();
-                }
-              : null,
+  Widget _buildTogglePortControl(PortActionGroup group) {
+    final bool isEnabled = group.isEnabled;
+    final bool isActive = group.targets.any(
+      (t) => t.controller.isTogglePortActive(t.portKey),
+    );
+    final String label = group.targets.length > 1
+        ? '${group.displayName} (×${group.targets.length})'
+        : group.displayName;
+
+    return FilterChip(
+      showCheckmark: false,
+      selected: isActive,
+      selectedColor: Colors.amber.shade600,
+      avatar: Icon(
+        PortIcons.iconFor(group.iconKey, active: isActive),
+        color: isActive
+            ? Colors.black87
+            : (isEnabled ? Colors.blueGrey : Colors.grey),
+        size: 18,
+      ),
+      label: Text(
+        label,
+        style: TextStyle(
+          color: isActive ? Colors.black87 : null,
+          fontWeight: isActive ? FontWeight.bold : FontWeight.normal,
         ),
-      );
-    } else if (lightPorts.length > 1) {
-      for (final entry in lightPorts) {
-        final portKey = entry.key;
-        final bool isPortOn = widget.train.isPortLightOn(portKey);
-        controls.add(
-          FilterChip(
-            showCheckmark: false,
-            selected: isPortOn,
-            selectedColor: Colors.yellow.shade600,
-            avatar: Icon(
-              isPortOn ? Icons.lightbulb : Icons.lightbulb_outline,
-              color: isPortOn ? Colors.black87 : Colors.blueGrey,
-              size: 18,
-            ),
-            label: Text(
-              "${context.l10n.light} $portKey",
-              style: TextStyle(
-                color: isPortOn ? Colors.black87 : null,
-                fontWeight: isPortOn
-                    ? FontWeight.bold
-                    : FontWeight.normal,
-              ),
-            ),
-            onSelected: isConnected
-                ? (bool val) {
-                    widget.train.togglePortLight(portKey, val);
-                    setState(() {});
-                    widget.onStateChanged();
-                  }
-                : null,
-          ),
-        );
+      ),
+      onSelected: isEnabled
+          ? (bool val) {
+              for (final target in group.targets) {
+                if (target.controller.isRunning) {
+                  target.controller.setTogglePort(target.portKey, val);
+                }
+              }
+              setState(() {});
+              widget.onStateChanged();
+            }
+          : null,
+    );
+  }
+
+  Widget _buildMomentaryPortControl(PortActionGroup group) {
+    final bool isEnabled = group.isEnabled;
+    final bool isActive = group.targets.any(
+      (t) => t.controller.isMomentaryPortActive(t.portKey),
+    );
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final String label = group.targets.length > 1
+        ? '${group.displayName} (×${group.targets.length})'
+        : group.displayName;
+
+    void activate() {
+      if (!isEnabled) return;
+      for (final target in group.targets) {
+        if (target.controller.isRunning) {
+          target.controller.activateMomentaryPort(target.portKey);
+        }
+      }
+      setState(() {});
+      widget.onStateChanged();
+    }
+
+    void deactivate() {
+      for (final target in group.targets) {
+        target.controller.deactivateMomentaryPort(target.portKey);
+      }
+      if (mounted) {
+        setState(() {});
+        widget.onStateChanged();
       }
     }
 
-    if (hasDoorPort) {
-      controls.add(
-        FilterChip(
-          showCheckmark: false,
-          selected: widget.train.isDoorActive,
-          selectedColor: Colors.teal.shade300,
-          avatar: Icon(
-            widget.train.isDoorActive
-                ? Icons.door_front_door
-                : Icons.door_front_door_outlined,
-            color: widget.train.isDoorActive ? Colors.white : Colors.blueGrey,
-            size: 18,
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTapDown: isEnabled ? (_) => activate() : null,
+      onTapUp: isEnabled ? (_) => deactivate() : null,
+      onTapCancel: isEnabled ? deactivate : null,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 90),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        decoration: BoxDecoration(
+          color: !isEnabled
+              ? (isDark ? Colors.grey.shade800 : Colors.grey.shade200)
+              : (isActive
+                  ? Colors.deepOrange.shade600
+                  : Theme.of(context).cardColor),
+          borderRadius: BorderRadius.circular(8),
+          border: Border.all(
+            color: !isEnabled
+                ? Colors.grey.withValues(alpha: 0.3)
+                : (isActive
+                    ? Colors.deepOrange.shade700
+                    : Theme.of(context).dividerColor),
           ),
-          label: Text(
-            context.l10n.door, // (Ggf. noch in die localizations eintragen)
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              PortIcons.iconFor(group.iconKey, active: isActive),
+              size: 18,
+              color: !isEnabled
+                  ? Colors.grey
+                  : (isActive ? Colors.white : Colors.deepOrange.shade400),
+            ),
+            const SizedBox(width: 6),
+            Text(
+              label,
+              style: TextStyle(
+                fontSize: 13,
+                fontWeight: isActive ? FontWeight.bold : FontWeight.w500,
+                color: !isEnabled
+                    ? Colors.grey
+                    : (isActive ? Colors.white : null),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildDirectionalPortControl(PortActionGroup group) {
+    final bool isEnabled = group.isEnabled;
+    final bool isAutoActive = group.targets.any(
+      (t) => t.controller.isDirectionalPortEnabled(t.portKey),
+    );
+    final bool isPowered = group.targets.any(
+      (t) => t.controller.getPortPower(t.portKey) != 0,
+    );
+    final String label = group.targets.length > 1
+        ? '${group.displayName} (×${group.targets.length})'
+        : group.displayName;
+
+    return FilterChip(
+      showCheckmark: false,
+      selected: isAutoActive,
+      selectedColor: isPowered
+          ? Colors.amber.shade600
+          : Colors.blueGrey.shade600,
+      avatar: Icon(
+        PortIcons.iconFor(group.iconKey, active: isAutoActive),
+        color: isAutoActive
+            ? (isPowered ? Colors.black87 : Colors.white)
+            : (isEnabled ? Colors.blueGrey : Colors.grey),
+        size: 18,
+      ),
+      label: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            label,
             style: TextStyle(
-              color: widget.train.isDoorActive ? Colors.white : null,
-              fontWeight: widget.train.isDoorActive
-                  ? FontWeight.bold
-                  : FontWeight.normal,
+              color: isAutoActive
+                  ? (isPowered ? Colors.black87 : Colors.white)
+                  : null,
+              fontWeight: isAutoActive ? FontWeight.bold : FontWeight.normal,
             ),
           ),
-          onSelected: isConnected
-              ? (_) {
-                  widget.train.toggleDoor();
-                  setState(() {});
+          const SizedBox(width: 4),
+          Icon(
+            Icons.swap_vert,
+            size: 14,
+            color: isAutoActive
+                ? (isPowered ? Colors.black54 : Colors.white70)
+                : Colors.grey,
+          ),
+        ],
+      ),
+      onSelected: isEnabled
+          ? (bool val) {
+              for (final target in group.targets) {
+                if (target.controller.isRunning) {
+                  target.controller.setDirectionalPortEnabled(
+                    target.portKey,
+                    val,
+                  );
                 }
-              : null,
+              }
+              setState(() {});
+              widget.onStateChanged();
+            }
+          : null,
+    );
+  }
+
+  Widget _buildPolaritySwitchPortControl(PortActionGroup group) {
+    final bool isEnabled = group.isEnabled;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final primaryTarget = group.targets
+            .where((t) => t.controller.isRunning)
+            .firstOrNull ??
+        group.targets.first;
+    final int currentDir = primaryTarget.controller.getPolarityPortState(
+      primaryTarget.portKey,
+    );
+    final String label = group.targets.length > 1
+        ? '${group.displayName} (×${group.targets.length})'
+        : group.displayName;
+
+    void setDir(int dir) {
+      if (!isEnabled) return;
+      for (final target in group.targets) {
+        if (target.controller.isRunning) {
+          target.controller.setPolarityPort(target.portKey, dir);
+        }
+      }
+      setState(() {});
+      widget.onStateChanged();
+    }
+
+    Widget segment(String symbol, int value) {
+      final bool selected = currentDir == value && isEnabled;
+      final Color activeBg = value == 0
+          ? Colors.blueGrey.shade600
+          : Colors.teal.shade600;
+      return InkWell(
+        onTap: isEnabled ? () => setDir(value) : null,
+        borderRadius: BorderRadius.circular(6),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+          decoration: BoxDecoration(
+            color: selected ? activeBg : Colors.transparent,
+            borderRadius: BorderRadius.circular(6),
+          ),
+          child: Text(
+            symbol,
+            style: TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.bold,
+              color: !isEnabled
+                  ? Colors.grey
+                  : (selected
+                      ? Colors.white
+                      : (isDark
+                          ? Colors.grey.shade300
+                          : Colors.blueGrey.shade800)),
+            ),
+          ),
         ),
       );
     }
 
-    return controls;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      decoration: BoxDecoration(
+        color: !isEnabled
+            ? (isDark ? Colors.grey.shade800 : Colors.grey.shade200)
+            : Theme.of(context).cardColor,
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(
+          color: currentDir != 0 && isEnabled
+              ? Colors.teal.shade600
+              : Theme.of(context).dividerColor,
+        ),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            PortIcons.iconFor(group.iconKey, active: currentDir != 0),
+            size: 16,
+            color: !isEnabled
+                ? Colors.grey
+                : (currentDir != 0 ? Colors.teal.shade500 : Colors.blueGrey),
+          ),
+          const SizedBox(width: 6),
+          Text(
+            label,
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+              color: !isEnabled ? Colors.grey : null,
+            ),
+          ),
+          const SizedBox(width: 8),
+          Container(
+            padding: const EdgeInsets.all(2),
+            decoration: BoxDecoration(
+              color: isDark
+                  ? Colors.black.withValues(alpha: 0.25)
+                  : Colors.grey.shade200,
+              borderRadius: BorderRadius.circular(7),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                segment('◀', -1),
+                segment('0', 0),
+                segment('▶', 1),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
   }
 
   Widget _buildBatteryIndicator(BuildContext context) {
@@ -835,7 +1069,7 @@ class _TrainControlPanelState extends State<TrainControlPanel> {
           color: isActive ? activeColor : Theme.of(context).cardColor,
           borderRadius: BorderRadius.circular(8),
           border: Border.all(
-            color: isActive ? activeColor : Colors.grey.withOpacity(0.5),
+            color: isActive ? activeColor : Colors.grey.withValues(alpha: 0.5),
           ),
         ),
         alignment: Alignment.center,
@@ -861,8 +1095,8 @@ class _TrainControlPanelState extends State<TrainControlPanel> {
       onTap: isMoving
           ? null
           : () {
-              // 1. Richtung im Modell umkehren
-              widget.train.lastDirForward = !isForward;
+              // 1. Richtung im Modell umkehren & richtungsabhängige Ports (inkl. Slaves) aktualisieren
+              widget.train.setDirection(!isForward);
 
               // 2. UI zwingen, sich neu zu zeichnen (Toggle springt um)
               widget.onStateChanged();
@@ -873,12 +1107,12 @@ class _TrainControlPanelState extends State<TrainControlPanel> {
         decoration: BoxDecoration(
           color: isMoving
               ? Colors.transparent
-              : colorScheme.primary.withOpacity(0.05),
+              : colorScheme.primary.withValues(alpha: 0.05),
           borderRadius: BorderRadius.circular(12),
           border: Border.all(
             color: isMoving
-                ? Colors.grey.withOpacity(0.2)
-                : colorScheme.primary.withOpacity(0.4),
+                ? Colors.grey.withValues(alpha: 0.2)
+                : colorScheme.primary.withValues(alpha: 0.4),
             width: 1,
           ),
         ),
@@ -972,7 +1206,7 @@ class _TrainControlPanelState extends State<TrainControlPanel> {
         color: isDark ? Colors.grey.shade900 : Colors.grey.shade100,
         borderRadius: BorderRadius.circular(10),
         border: Border.all(
-          color: theme.colorScheme.outlineVariant.withOpacity(0.5),
+          color: theme.colorScheme.outlineVariant.withValues(alpha: 0.5),
         ),
       ),
       child: Column(
@@ -1139,6 +1373,7 @@ class _TrainControlPanelState extends State<TrainControlPanel> {
               onPressed: () async {
                 try {
                   await slave.connectAndInitialize();
+                  slave.syncDirectionalPorts();
                 } catch (e) {
                   debugPrint("Verbindungsfehler für $name: $e");
                   if (context.mounted) {
@@ -1184,7 +1419,7 @@ class _TrainControlPanelState extends State<TrainControlPanel> {
         color: isDark ? Colors.grey.shade900 : Colors.grey.shade100,
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.15),
+            color: Colors.black.withValues(alpha: 0.15),
             offset: const Offset(0, -2),
             blurRadius: 6,
           ),
@@ -1192,7 +1427,7 @@ class _TrainControlPanelState extends State<TrainControlPanel> {
         borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
         border: Border(
           top: BorderSide(
-            color: theme.colorScheme.primary.withOpacity(0.3),
+            color: theme.colorScheme.primary.withValues(alpha: 0.3),
             width: 1.5,
           ),
         ),
@@ -1271,8 +1506,10 @@ class _TrainControlPanelState extends State<TrainControlPanel> {
                         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                         decoration: BoxDecoration(
                           color: trim == 0
-                              ? Colors.grey.withOpacity(0.15)
-                              : (trim > 0 ? Colors.green.withOpacity(0.2) : Colors.orange.withOpacity(0.2)),
+                              ? Colors.grey.withValues(alpha: 0.15)
+                              : (trim > 0
+                                  ? Colors.green.withValues(alpha: 0.2)
+                                  : Colors.orange.withValues(alpha: 0.2)),
                           borderRadius: BorderRadius.circular(6),
                         ),
                         child: Text(

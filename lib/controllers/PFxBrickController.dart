@@ -1,10 +1,11 @@
+// ignore_for_file: file_names
 import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_blue_plus/flutter_blue_plus.dart';
 import 'train_controller.dart'; 
 
 class PFxBrickController extends TrainController {
-  PFxBrickController(TrainConfig config) : super(config);
+  PFxBrickController(super.config);
 
   static const String pfxUartTxUuid = "49535343-1e4d-4bd9-ba61-23c647249616"; 
 
@@ -18,6 +19,12 @@ class PFxBrickController extends TrainController {
   Future<void> connectAndInitialize() async {
     if (isRunning) return;
     device = BluetoothDevice.fromId(config.mac);
+    attachConnectionStateListener(
+      device!,
+      onDisconnected: () {
+        _commandQueue.clear();
+      },
+    );
     
     try {
       await device!.connect(timeout: const Duration(seconds: 10), autoConnect: false);
@@ -102,8 +109,8 @@ class PFxBrickController extends TrainController {
   void sendHardwareCommand() {
     if (!isRunning || writeCharacteristic == null) return;
 
-    int targetA = getPowerForRole(config.portSettings['A'] ?? 'none', 'A');
-    int targetB = getPowerForRole(config.portSettings['B'] ?? 'none', 'B');
+    int targetA = getPortPower('A');
+    int targetB = getPortPower('B');
 
     if (targetA != _lastSentPowerA) {
       _enqueueMotorCommand(1, targetA);
@@ -127,7 +134,7 @@ class PFxBrickController extends TrainController {
     String payload;
     if (power == 0) {
       // Einzel-Stop für Kanal
-      payload = '1300010$channel' + '00000000000000000000000000';
+      payload = '1300010${channel}00000000000000000000000000';
     } else {
       // Fahren (Kommando 7 + Kanal verschmolzen)
       int pfxSpeed = (power.abs() * 0.63).round().clamp(1, 63);
@@ -135,7 +142,7 @@ class PFxBrickController extends TrainController {
       int speedWithDir = 0x80 + dirFlag + pfxSpeed; 
       String speedHex = speedWithDir.toRadixString(16).padLeft(2, '0').toUpperCase();
       
-      payload = '13007$channel$speedHex' + '00000000000000000000000000';
+      payload = '13007$channel${speedHex}00000000000000000000000000';
     }
     
     _commandQueue.add(_hexToBytes("5B5B5B${payload}5D5D5D"));

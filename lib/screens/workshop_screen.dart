@@ -122,7 +122,7 @@ class _WorkshopScreenState extends State<WorkshopScreen> {
               bottom: TabBar(
                 tabs: [
                   Tab(icon: const Icon(Icons.info_outline), text: context.l10n.tab_general),
-                  Tab(icon: const Icon(Icons.settings_bluetooth), text: context.l10n.tab_scan),
+                  Tab(icon: const Icon(Icons.radar), text: context.l10n.tab_scan),
                   Tab(icon: const Icon(Icons.tune), text: context.l10n.tab_tuning),
                 ],
               ),

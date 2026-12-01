@@ -1,5 +1,5 @@
+// ignore_for_file: file_names
 import 'dart:async';
-import 'dart:typed_data'; // WICHTIG
 import 'package:flutter/services.dart';
 import 'train_controller.dart';
 import 'mould_king_central.dart'; 
@@ -31,10 +31,10 @@ class MouldKingClassicController extends TrainController {
   void sendHardwareCommand() {
     if (!isRunning) return;
 
-    int powerA = getPowerForRole(config.portSettings['A'] ?? 'none', 'A');
-    int powerB = getPowerForRole(config.portSettings['B'] ?? 'none', 'B');
-    int powerC = getPowerForRole(config.portSettings['C'] ?? 'none', 'C');
-    int powerD = getPowerForRole(config.portSettings['D'] ?? 'none', 'D');
+    int powerA = getPortPower('A');
+    int powerB = getPortPower('B');
+    int powerC = getPortPower('C');
+    int powerD = getPortPower('D');
 
     MouldKingCentral.updateState(
       config.channel ?? 1, 

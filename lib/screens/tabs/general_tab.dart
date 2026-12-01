@@ -83,7 +83,7 @@ class GeneralTab extends StatelessWidget {
         const SizedBox(height: 24),
         
         DropdownButtonFormField<String>(
-          value: draft.protocol,
+          initialValue: draft.protocol,
           decoration: InputDecoration(labelText: context.l10n.label_protocol, border: const OutlineInputBorder(), isDense: true),
           items: const [
             DropdownMenuItem(value: 'lego_hub', child: Text('LEGO Powered Up')),
@@ -105,11 +105,23 @@ class GeneralTab extends StatelessWidget {
               // Standard-Ports setzen (können im Tuning-Tab angepasst werden)
               if (newValue == 'lego_duplo') {
                  draft.portSettings = {'A': 'motor'};
+                 draft.portConfigs = {'A': const PortConfig(behavior: PortBehavior.motor)};
               } else if (newValue == 'lego_hub') {
                  draft.portSettings = {'A': 'motor', 'B': 'none'};
+                 draft.portConfigs = {'A': const PortConfig(behavior: PortBehavior.motor)};
+                 // Bei Wechsel zu LEGO Hub (Batteriebetrieb) Akkuschutz auf 0 (Aus) voreinstellen, falls noch auf Standard 10
+                 if (draft.lowBatteryCutoff == 10) {
+                   draft.lowBatteryCutoff = 0;
+                 }
               } else {
                  draft.portSettings = {'A': 'motor', 'B': 'none', 'C': 'none', 'D': 'none'};
+                 draft.portConfigs = {'A': const PortConfig(behavior: PortBehavior.motor)};
+                 // Bei Wechsel zu Akku-Hubs (z. B. S-Brick, BuWizz, Circuit Cube) Akkuschutz auf 10% voreinstellen, falls noch 0
+                 if (draft.lowBatteryCutoff == 0 && (newValue == 'sbrick' || newValue.contains('buwizz') || newValue == 'circuit_cube')) {
+                   draft.lowBatteryCutoff = 10;
+                 }
               }
+              draft.syncLegacyPortFieldsFromConfigs();
               onUpdate();
             }
           },
@@ -129,7 +141,7 @@ class GeneralTab extends StatelessWidget {
         
         if (draft.protocol == 'mould_king_classic') ...[
           DropdownButtonFormField<int>(
-            value: draft.channel ?? 1,
+            initialValue: draft.channel ?? 1,
             decoration: InputDecoration(labelText: context.l10n.channel, border: const OutlineInputBorder(), isDense: true),
             items: const [
               DropdownMenuItem(value: 1, child: Text('1')),

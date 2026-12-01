@@ -1,4 +1,6 @@
 // lib/controllers/controllers.dart
+export '../models/port_config.dart';
+export '../models/train_color.dart';
 export 'train_controller.dart';
 export 'CircuitCubeController.dart';
 export 'LegoDuploController.dart';

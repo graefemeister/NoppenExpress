@@ -4,7 +4,6 @@ import '../l10n/l10n_extension.dart';
 import '../settings_manager.dart';
 import '../controllers/handset_manager.dart';
 import 'package:flutter_blue_plus/flutter_blue_plus.dart';
-import 'package:permission_handler/permission_handler.dart';
 import 'package:flutter_foreground_task/flutter_foreground_task.dart';
 import '../services/background_service.dart'; 
 
@@ -128,7 +127,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         style: OutlinedButton.styleFrom(
                           foregroundColor: _isHandsetConnected ? Colors.red : Theme.of(context).colorScheme.primary,
                           side: BorderSide(
-                            color: _isHandsetConnected ? Colors.red.withOpacity(0.5) : Theme.of(context).colorScheme.primary.withOpacity(0.5),
+                            color: _isHandsetConnected
+                                ? Colors.red.withValues(alpha: 0.5)
+                                : Theme.of(context).colorScheme.primary.withValues(alpha: 0.5),
                           ),
                         ),
                         child: Text(_isHandsetConnected ? context.l10n.btn_disconnect : context.l10n.btn_connect),
@@ -149,7 +150,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       style: const TextStyle(fontSize: 12),
                     ),
                     value: _isAutoScale,
-                    activeColor: Theme.of(context).colorScheme.primary, 
+                    activeThumbColor: Theme.of(context).colorScheme.primary, 
                     onChanged: (val) async {
                       setState(() => _isAutoScale = val);
                       await SettingsManager.saveAutoScale(val); 
@@ -205,7 +206,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 title: Text(context.l10n.display_always_on, style: const TextStyle(fontWeight: FontWeight.bold)),
                 subtitle: Text(context.l10n.display_always_on_desc, style: TextStyle(fontSize: 12, color: Theme.of(context).hintColor,),),
                 value: _wakelock,
-                activeColor: Theme.of(context).colorScheme.primary, // Einheitlich!
+                activeThumbColor: Theme.of(context).colorScheme.primary, // Einheitlich!
                 onChanged: (val) {
                   setState(() => _wakelock = val);
                   SettingsManager.saveWakelock(val);
@@ -230,7 +231,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   ),
                 ),
                 value: _isBackgroundModeEnabled,
-                activeColor: Theme.of(context).colorScheme.primary, // Einheitlich!
+                activeThumbColor: Theme.of(context).colorScheme.primary, // Einheitlich!
                 onChanged: (val) async {
                   await _handleBackgroundModeChange(val);
                 },
@@ -306,6 +307,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
 }
 
 Future<bool> _startBackgroundService() async {
+    final String notificationTitle = context.l10n.settings_bg_mode;
+    final String notificationText = context.l10n.settings_bg_mode_desc;
+
     // In v6.x prüfen wir so, ob der Dienst schon läuft
     if (await FlutterForegroundTask.isRunningService) {
       // Wir stoppen ihn kurz, um ihn mit frischen Daten neu zu starten
@@ -315,8 +319,8 @@ Future<bool> _startBackgroundService() async {
     // FAKT: In v6.5.0 gibt startService direkt einen bool zurück.
     // Wir brauchen keine 'ServiceRequestResult' Klasse mehr.
     final bool success = await FlutterForegroundTask.startService(
-      notificationTitle: context.l10n.settings_bg_mode,
-      notificationText: context.l10n.settings_bg_mode_desc,
+      notificationTitle: notificationTitle,
+      notificationText: notificationText,
       callback: startCallback,
     );
     

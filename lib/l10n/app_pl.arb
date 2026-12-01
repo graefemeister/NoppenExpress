@@ -192,5 +192,22 @@
     "tuning_battery_cutoff_subtitle": "Łagodnie zwalnia do 0, gdy bateria spadnie poniżej progu. Dalsza jazda ręczna pozostaje możliwa.",
     "tuning_battery_cutoff_disabled": "Wyłączone",
     "tuning_battery_cutoff_recommended": "Zalecane dla LiPo",
-    "battery_cutoff_triggered": "Ochrona akumulatora: Pociąg zatrzymany łagodnie z powodu słabej baterii"
+    "tuning_battery_cutoff_hint": "Wskazówka: W przypadku standardowych baterii jednorazowych (np. w LEGO Hub) zaleca się 'Wyłączone' (0%), aby wykorzystać pełną pojemność. W przypadku akumulatorów (LiPo / NiMH, np. w S-Brick lub Circuit Cube) 5–10% chroni przed głębokim rozładowaniem.",
+    "battery_cutoff_triggered": "Ochrona akumulatora: Pociąg zatrzymany łagodnie z powodu słabej baterii",
+    "port_behavior_motor": "Silnik",
+    "port_behavior_toggle": "Przełącznik",
+    "port_behavior_momentary": "Przycisk chwilowy",
+    "port_behavior_directional": "Kierunkowy",
+    "port_behavior_polarity": "Zmieniacz polaryzacji",
+    "port_custom_name": "Nazwa",
+    "port_icon_label": "Ikona",
+    "port_intensity_label": "Intensywność / Moc",
+    "port_fade_label": "Płynne przejście",
+    "port_auto_off_label": "Auto-stop",
+    "port_auto_off_disabled": "Wył.",
+    "port_invert_polarity": "Odwróć polaryzację",
+    "train_color_label": "Kolor pociągu (LED)",
+    "train_color_auto": "Automatyczny",
+    "train_color_hint": "Kolor diody LED na pilocie i hubie LEGO.",
+    "port_keep_on_at_stop": "Świeć dalej na postoju"
 }

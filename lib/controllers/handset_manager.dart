@@ -23,6 +23,8 @@ class HandsetManager {
   // --- STATE VARIABLEN ---
   List<TrainController> activeTrains = [];
   int _focusedTrainIndex = 0;
+  Timer? _idleBlinkTimer;
+  bool _idleBlinkOn = true;
   //final double speedIncrement = 10.0; // Geschwindigkeitsschritt pro Klick
 
   // LED Farben-Mapping für die Zug-Indizes (0-8)
@@ -87,6 +89,7 @@ class HandsetManager {
   }
 
   void _cleanup() {
+    _stopIdleBlink();
     _notifySub?.cancel();
     _connSub?.cancel();
     _lpf2Characteristic = null;
@@ -115,16 +118,26 @@ class HandsetManager {
     }
   }
 
-  void _updateLedColor() {
+  /// Ermittelt den aktuellen LWP3-LED-Farbcode für die Fernbedienung:
+  /// - Keine aktiven Züge: 9 (Rot)
+  /// - Fokussierter Zug hat eine eigene `trainColor`: diese Zugfarbe (1..10)
+  /// - Sonst: automatischer Fallback über den Zug-Index (`trainColors`)
+  int resolveLedColorCode() {
+    if (activeTrains.isEmpty) return 9;
+    final focusedTrain = activeTrains[_focusedTrainIndex % activeTrains.length];
+    return focusedTrain.config.trainColor ??
+        trainColors[_focusedTrainIndex % trainColors.length];
+  }
+
+  void _stopIdleBlink() {
+    _idleBlinkTimer?.cancel();
+    _idleBlinkTimer = null;
+  }
+
+  void _writeLedColor(int colorCode) {
     if (_lpf2Characteristic == null) return;
-    
-    // Wenn die Liste leer ist (keine Züge an), leuchtet die LED Rot (9).
-    // Das signalisiert: "Ich bin da, aber die Schienen sind leer."
-    int colorCode = activeTrains.isEmpty ? 9 : trainColors[_focusedTrainIndex % trainColors.length];
-    
     // Kommando an Port 0x34 (52 - die interne RGB LED)
     List<int> ledCmd = [0x08, 0x00, 0x81, 0x34, 0x11, 0x51, 0x00, colorCode];
-    
     try {
       _lpf2Characteristic!.write(ledCmd, withoutResponse: true);
     } catch (e) {
@@ -132,16 +145,66 @@ class HandsetManager {
     }
   }
 
+  void _updateLedColor() {
+    if (_lpf2Characteristic == null) {
+      _stopIdleBlink();
+      return;
+    }
+
+    // Wenn keine Züge verbunden sind: ruhig im 1-Sekunden-Takt rot blinken (9 <-> 0),
+    // damit dauerhaftes Rot eindeutig für einen aktiven roten Zug reserviert bleibt.
+    if (activeTrains.isEmpty) {
+      if (_idleBlinkTimer == null || !_idleBlinkTimer!.isActive) {
+        _idleBlinkOn = true;
+        _writeLedColor(9);
+        _idleBlinkTimer = Timer.periodic(const Duration(seconds: 1), (_) {
+          if (!isConnected || activeTrains.isNotEmpty) {
+            _stopIdleBlink();
+            return;
+          }
+          _idleBlinkOn = !_idleBlinkOn;
+          _writeLedColor(_idleBlinkOn ? 9 : 0);
+        });
+      }
+      return;
+    }
+
+    // Sobald mindestens ein Zug verbunden ist: Blinken stoppen und Zugfarbe dauerhaft setzen.
+    _stopIdleBlink();
+    _writeLedColor(resolveLedColorCode());
+  }
+
   // --- 3. STATE UPDATE (Von außen aufzurufen) ---
+
+  /// Synchronisiert den Fokus der Fernbedienung mit einem in der App gewählten Zug.
+  void focusTrain(TrainController train) {
+    final int idx = activeTrains.indexOf(train);
+    if (idx != -1 && idx != _focusedTrainIndex) {
+      _focusedTrainIndex = idx;
+      if (isConnected) _updateLedColor();
+    }
+  }
 
   /// Wird von deinem Main-Screen aufgerufen, wenn Züge hinzugefügt/entfernt werden
   void updateTrains(List<TrainController> allTrains) {
+    final TrainController? previouslyFocused =
+        activeTrains.isNotEmpty && _focusedTrainIndex < activeTrains.length
+            ? activeTrains[_focusedTrainIndex]
+            : null;
+
     // Wir filtern die Liste: Nur Loks, bei denen isRunning == true ist
     activeTrains = allTrains.where((t) => t.isRunning).toList();
     
-    // Sicherstellen, dass der Fokus nicht ins Leere greift
+    // Sicherstellen, dass der Fokus möglichst auf demselben Zug bleibt
     if (activeTrains.isNotEmpty) {
-      if (_focusedTrainIndex >= activeTrains.length) {
+      if (previouslyFocused != null) {
+        final int sameIdx = activeTrains.indexOf(previouslyFocused);
+        if (sameIdx != -1) {
+          _focusedTrainIndex = sameIdx;
+        } else if (_focusedTrainIndex >= activeTrains.length) {
+          _focusedTrainIndex = 0;
+        }
+      } else if (_focusedTrainIndex >= activeTrains.length) {
         _focusedTrainIndex = 0;
       }
     } else {

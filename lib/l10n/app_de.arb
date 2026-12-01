@@ -194,5 +194,22 @@
     "tuning_battery_cutoff_subtitle": "Bremst die Lok sanft auf 0 ab (Ramping), sobald der Akkustand unter den Schwellwert fällt. Ein manuelles Weiterfahren bleibt möglich.",
     "tuning_battery_cutoff_disabled": "Aus (Deaktiviert)",
     "tuning_battery_cutoff_recommended": "Empfohlen für LiPos",
-    "battery_cutoff_triggered": "Akkuschutz: Lok wurde wegen schwachem Akku sanft angehalten"
+    "tuning_battery_cutoff_hint": "Tipp: Bei herkömmlichen Einweg-Batterien (z. B. im LEGO Hub) wird 'Aus' (0 %) empfohlen, um die volle Kapazität zu nutzen. Bei Akkus (LiPo / NiMH, z. B. im S-Brick oder Circuit Cube) schützt ein Wert von 5–10 % vor Tiefentladung.",
+    "battery_cutoff_triggered": "Akkuschutz: Lok wurde wegen schwachem Akku sanft angehalten",
+    "port_behavior_motor": "Motor",
+    "port_behavior_toggle": "Schalter",
+    "port_behavior_momentary": "Taster",
+    "port_behavior_directional": "Richtungsabhängig",
+    "port_behavior_polarity": "Polwender",
+    "port_custom_name": "Bezeichnung",
+    "port_icon_label": "Icon",
+    "port_intensity_label": "Intensität / Leistung",
+    "port_fade_label": "Fading",
+    "port_auto_off_label": "Auto-Stopp",
+    "port_auto_off_disabled": "Aus",
+    "port_invert_polarity": "Polarität invertieren",
+    "train_color_label": "Zugfarbe (LED)",
+    "train_color_auto": "Automatisch",
+    "train_color_hint": "Farbe der LED an Fernbedienung und LEGO Hub.",
+    "port_keep_on_at_stop": "Bei Halt weiterleuchten"
 }

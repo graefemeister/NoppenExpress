@@ -66,7 +66,7 @@ class _ScanTabState extends State<ScanTab> {
         padding: const EdgeInsets.all(16),
         children: [
           const SizedBox(height: 100),
-          const Icon(Icons.bluetooth_searching, size: 80, color: Colors.blueGrey),
+          const Icon(Icons.sensors, size: 80, color: Colors.blueGrey),
           const SizedBox(height: 24),
           Text(
             context.l10n.scan_not_required,
@@ -105,7 +105,7 @@ class _ScanTabState extends State<ScanTab> {
 
           return Card(
             child: ListTile(
-              leading: const Icon(Icons.bluetooth),
+              leading: const Icon(Icons.memory),
               title: Text(r.device.platformName.isEmpty ? context.l10n.unknown_device : r.device.platformName),
               subtitle: Text(r.device.remoteId.toString()),
               trailing: Column(

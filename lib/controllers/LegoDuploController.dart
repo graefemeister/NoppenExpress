@@ -1,3 +1,4 @@
+// ignore_for_file: file_names
 import 'dart:async';
 import 'package:flutter/foundation.dart';               
 import 'package:flutter_blue_plus/flutter_blue_plus.dart'; 
@@ -22,6 +23,13 @@ class LegoDuploController extends TrainController {
   Future<void> connectAndInitialize() async {
     try {
       device = BluetoothDevice.fromId(config.mac);
+      attachConnectionStateListener(
+        device!,
+        onDisconnected: () {
+          _subscription?.cancel();
+          _subscription = null;
+        },
+      );
       await device!.connect(timeout: const Duration(seconds: 5));
 
       List<BluetoothService> services = await device!.discoverServices();
@@ -79,9 +87,10 @@ class LegoDuploController extends TrainController {
   void sendHardwareCommand() {
     if (!isRunning || writeCharacteristic == null) return;
     
-    // 1. Wir holen die Motor-Power über die Rollen-Logik (Port A ist unser logischer Motor)
-    String roleA = config.portSettings['A'] ?? 'motor';
-    int speedInt = getPowerForRole(roleA).clamp(-100, 100);
+    // 1. Wir holen die Motor-Power über die Port-Logik (Port A ist unser logischer Motor)
+    int speedInt = config.portConfigs.containsKey('A')
+        ? getPortPower('A').clamp(-100, 100)
+        : currentSpeed.round().clamp(-100, 100);
 
     // 2. Stoppuhr aufziehen und verwalten
     if (speedInt != 0 && _lastMovementDetected == null) {

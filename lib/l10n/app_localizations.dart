@@ -1260,11 +1260,113 @@ abstract class AppLocalizations {
   /// **'Empfohlen für LiPos'**
   String get tuning_battery_cutoff_recommended;
 
+  /// No description provided for @tuning_battery_cutoff_hint.
+  ///
+  /// In de, this message translates to:
+  /// **'Tipp: Bei herkömmlichen Einweg-Batterien (z. B. im LEGO Hub) wird \'Aus\' (0 %) empfohlen, um die volle Kapazität zu nutzen. Bei Akkus (LiPo / NiMH, z. B. im S-Brick oder Circuit Cube) schützt ein Wert von 5–10 % vor Tiefentladung.'**
+  String get tuning_battery_cutoff_hint;
+
   /// No description provided for @battery_cutoff_triggered.
   ///
   /// In de, this message translates to:
   /// **'Akkuschutz: Lok wurde wegen schwachem Akku sanft angehalten'**
   String get battery_cutoff_triggered;
+
+  /// No description provided for @port_behavior_motor.
+  ///
+  /// In de, this message translates to:
+  /// **'Motor'**
+  String get port_behavior_motor;
+
+  /// No description provided for @port_behavior_toggle.
+  ///
+  /// In de, this message translates to:
+  /// **'Schalter'**
+  String get port_behavior_toggle;
+
+  /// No description provided for @port_behavior_momentary.
+  ///
+  /// In de, this message translates to:
+  /// **'Taster'**
+  String get port_behavior_momentary;
+
+  /// No description provided for @port_behavior_directional.
+  ///
+  /// In de, this message translates to:
+  /// **'Richtungsabhängig'**
+  String get port_behavior_directional;
+
+  /// No description provided for @port_behavior_polarity.
+  ///
+  /// In de, this message translates to:
+  /// **'Polwender'**
+  String get port_behavior_polarity;
+
+  /// No description provided for @port_custom_name.
+  ///
+  /// In de, this message translates to:
+  /// **'Bezeichnung'**
+  String get port_custom_name;
+
+  /// No description provided for @port_icon_label.
+  ///
+  /// In de, this message translates to:
+  /// **'Icon'**
+  String get port_icon_label;
+
+  /// No description provided for @port_intensity_label.
+  ///
+  /// In de, this message translates to:
+  /// **'Intensität / Leistung'**
+  String get port_intensity_label;
+
+  /// No description provided for @port_fade_label.
+  ///
+  /// In de, this message translates to:
+  /// **'Fading'**
+  String get port_fade_label;
+
+  /// No description provided for @port_auto_off_label.
+  ///
+  /// In de, this message translates to:
+  /// **'Auto-Stopp'**
+  String get port_auto_off_label;
+
+  /// No description provided for @port_auto_off_disabled.
+  ///
+  /// In de, this message translates to:
+  /// **'Aus'**
+  String get port_auto_off_disabled;
+
+  /// No description provided for @port_invert_polarity.
+  ///
+  /// In de, this message translates to:
+  /// **'Polarität invertieren'**
+  String get port_invert_polarity;
+
+  /// No description provided for @train_color_label.
+  ///
+  /// In de, this message translates to:
+  /// **'Zugfarbe (LED)'**
+  String get train_color_label;
+
+  /// No description provided for @train_color_auto.
+  ///
+  /// In de, this message translates to:
+  /// **'Automatisch'**
+  String get train_color_auto;
+
+  /// No description provided for @train_color_hint.
+  ///
+  /// In de, this message translates to:
+  /// **'Farbe der LED an Fernbedienung und LEGO Hub.'**
+  String get train_color_hint;
+
+  /// No description provided for @port_keep_on_at_stop.
+  ///
+  /// In de, this message translates to:
+  /// **'Bei Halt weiterleuchten'**
+  String get port_keep_on_at_stop;
 }
 
 class _AppLocalizationsDelegate

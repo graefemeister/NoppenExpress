@@ -1,3 +1,4 @@
+// ignore_for_file: file_names
 import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_blue_plus/flutter_blue_plus.dart';
@@ -8,8 +9,11 @@ class SBrickController extends TrainController {
   static const String sBrickCharacteristicUuid = "02b8cbcc-0e25-4bda-8790-a15f53e6010f";
 
   StreamSubscription<BluetoothConnectionState>? _connectionSubscription;
+  StreamSubscription<List<int>>? _notifySubscription;
   Timer? _heartbeatTimer;
   Timer? _batteryTimer;
+  double? _filteredBatteryLevel;
+  DateTime _lastBatteryUpdate = DateTime.fromMillisecondsSinceEpoch(0);
   
   final Map<int, List<int>> _lastSentCommands = {};
   final Map<int, DateTime> _lastSentTimes = {}; 
@@ -40,13 +44,19 @@ class SBrickController extends TrainController {
         return;
       }
 
-      _connectionSubscription = device!.connectionState.listen((state) {
-        if (state == BluetoothConnectionState.disconnected) {
-          isRunning = false;
+      await _connectionSubscription?.cancel();
+      _connectionSubscription = null;
+      attachConnectionStateListener(
+        device!,
+        onDisconnected: () {
           _heartbeatTimer?.cancel();
-          onStatusChanged?.call();
-        }
-      });
+          _batteryTimer?.cancel();
+          _batteryTimer = null;
+          _filteredBatteryLevel = null;
+          _notifySubscription?.cancel();
+          _notifySubscription = null;
+        },
+      );
 
       isRunning = true;
       _lastSentCommands.clear(); 
@@ -55,7 +65,8 @@ class SBrickController extends TrainController {
       // TELEMETRIE: SBrick ADC-Spannungsabfrage abonnieren
       try {
         await writeCharacteristic!.setNotifyValue(true);
-        writeCharacteristic!.onValueReceived.listen((data) {
+        await _notifySubscription?.cancel();
+        _notifySubscription = writeCharacteristic!.onValueReceived.listen((data) {
           if (data.length >= 2) {
             int rawAdc = data[0] + (data[1] << 8);
             if (rawAdc > 0) {
@@ -63,8 +74,7 @@ class SBrickController extends TrainController {
               double voltage = (rawAdc / 16.0) * (1.22 / 2047.0) * 11.0;
               // 9V-Batteriebox (6x AA): ca. 6.0V = 0% bis 9.6V = 100%
               double pct = ((voltage - 6.0) / (9.6 - 6.0)) * 100.0;
-              batteryLevel = pct.round().clamp(0, 100);
-              onStatusChanged?.call();
+              _updateBatteryLevel(pct.round().clamp(0, 100));
             }
           }
         });
@@ -107,16 +117,16 @@ class SBrickController extends TrainController {
     DateTime now = DateTime.now();
 
     portMap.forEach((portKey, portId) {
-      String role = config.portSettings[portKey] ?? 'none';
-      if (role == 'none') return;
+      final bool isConfigured = config.portConfigs.containsKey(portKey);
+      if (!isConfigured && !_lastSentCommands.containsKey(portId)) return;
 
-      int power = getPowerForRole(role, portKey); 
+      int power = isConfigured ? getPortPower(portKey) : 0;
       List<int> command;
 
       if (power == 0) {
         command = [0x00, portId]; 
       } else {
-        int rawSpeed = (power.abs() * 2.54).round().clamp(0, 254);
+        int rawSpeed = (power.abs() * 2.54).round().clamp(1, 254);
         int directionByte = power > 0 ? 0x00 : 0x01; 
         command = [0x01, portId, directionByte, rawSpeed]; 
       }
@@ -164,11 +174,58 @@ class SBrickController extends TrainController {
     // gegen Blockaden ist als eine endlose while-Schleife.
   }
 
+  void _updateBatteryLevel(int rawValue) {
+    int raw = rawValue.clamp(0, 100);
+
+    // Initialisierung beim ersten empfangenen Messwert
+    if (_filteredBatteryLevel == null) {
+      _filteredBatteryLevel = raw.toDouble();
+      batteryLevel = raw;
+      _lastBatteryUpdate = DateTime.now();
+      onStatusChanged?.call();
+      return;
+    }
+
+    final bool isMoving = currentSpeed != 0 || targetSpeed != 0;
+
+    // Last-Einbruch (Voltage Sag) bei AA-Batterien unter Motorlast abfangen:
+    if (isMoving) {
+      if ((_filteredBatteryLevel! > 20 && raw <= 10) || (_filteredBatteryLevel! > 10 && raw <= 3)) {
+        return;
+      }
+      if (raw < _filteredBatteryLevel! - 15) {
+        // Starker, plötzlicher Abfall unter Last: nur minimal mitziehen
+        _filteredBatteryLevel = _filteredBatteryLevel! * 0.98 + raw * 0.02;
+      } else {
+        // Normales Fahren: gedämpfter Tiefpassfilter
+        _filteredBatteryLevel = _filteredBatteryLevel! * 0.95 + raw * 0.05;
+      }
+    } else {
+      // Im Stillstand: Echte Leerlaufspannung ohne Laststrom -> zügig nachführen
+      _filteredBatteryLevel = _filteredBatteryLevel! * 0.80 + raw * 0.20;
+    }
+
+    // Drosselung: Weitergabe an UI & TrainController maximal alle 3 Sekunden
+    final now = DateTime.now();
+    if (now.difference(_lastBatteryUpdate).inSeconds >= 3) {
+      final int rounded = _filteredBatteryLevel!.round().clamp(0, 100);
+      if (batteryLevel == null || (rounded - batteryLevel!).abs() >= 1) {
+        batteryLevel = rounded;
+        _lastBatteryUpdate = now;
+        debugPrint("[SBrick] Geglätteter Akkustand: $batteryLevel% (Rohwert: $raw%, Speed: $currentSpeed)");
+        onStatusChanged?.call();
+      }
+    }
+  }
+
   @override
   Future<void> disconnect() async {
     _heartbeatTimer?.cancel();
     _batteryTimer?.cancel();
     _batteryTimer = null;
+    _filteredBatteryLevel = null;
+    await _notifySubscription?.cancel();
+    _notifySubscription = null;
     await _connectionSubscription?.cancel();
     _connectionSubscription = null;
     await super.disconnect(); 

@@ -130,17 +130,20 @@ class _DashboardScreenState extends State<DashboardScreen> with TickerProviderSt
         // ------------------------------------------------
 
         _updateSmartWakelock();
-
-        if (!train.isRunning) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text("${context.l10n.connection_lost} '${train.name}'"),
-              backgroundColor: Colors.red.shade800,
-              behavior: SnackBarBehavior.floating,
-            ),
-          );
-        }
       }
+    };
+
+    train.onConnectionLost = () {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            content: Text("${context.l10n.connection_lost} '${train.name}'"),
+            backgroundColor: Colors.red.shade800,
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
     };
   }
 
@@ -223,7 +226,7 @@ class _DashboardScreenState extends State<DashboardScreen> with TickerProviderSt
           final imageFile = File(t.config.imagePath);
           if (!imageFile.existsSync()) {
             t.config.imagePath = ''; 
-            print("Import-Info: Bild für '${t.name}' nicht gefunden. Pfad wurde bereinigt.");
+            debugPrint("Import-Info: Bild für '${t.name}' nicht gefunden. Pfad wurde bereinigt.");
           }
         }
         _attachTrainListener(t); 
@@ -536,7 +539,7 @@ class _DashboardScreenState extends State<DashboardScreen> with TickerProviderSt
         border: Border(bottom: BorderSide(color: Theme.of(context).dividerColor)),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.1),
+            color: Colors.black.withValues(alpha: 0.1),
             blurRadius: 4,
             offset: const Offset(0, 2),
           )
@@ -566,16 +569,19 @@ class _DashboardScreenState extends State<DashboardScreen> with TickerProviderSt
           }
 
           return GestureDetector(
-            onTap: () => setState(() => _selectedTrain = train),
+            onTap: () {
+              setState(() => _selectedTrain = train);
+              HandsetManager.instance.focusTrain(train);
+            },
             child: AnimatedContainer(
               duration: const Duration(milliseconds: 200),
               margin: const EdgeInsets.only(right: 12),
               width: 70,
               decoration: BoxDecoration(
-                color: isSelected ? Colors.green.withOpacity(0.15) : Colors.transparent,
+                color: isSelected ? Colors.green.withValues(alpha: 0.15) : Colors.transparent,
                 borderRadius: BorderRadius.circular(10),
                 border: Border.all(
-                  color: isSelected ? Colors.green : Theme.of(context).dividerColor.withOpacity(0.5),
+                  color: isSelected ? Colors.green : Theme.of(context).dividerColor.withValues(alpha: 0.5),
                   width: isSelected ? 2 : 1,
                 ),
               ),
@@ -611,7 +617,7 @@ class _DashboardScreenState extends State<DashboardScreen> with TickerProviderSt
                       ),
                     ],
                   ),
-                  // Kleines "Online"-Licht in der Ecke
+                  // Kleines "Online"-Licht in der Ecke (in Zugfarbe, falls gesetzt)
                   Positioned(
                     top: -2,
                     right: -2,
@@ -619,7 +625,8 @@ class _DashboardScreenState extends State<DashboardScreen> with TickerProviderSt
                       width: 12,
                       height: 12,
                       decoration: BoxDecoration(
-                        color: Colors.greenAccent.shade400,
+                        color: TrainLedColors.byCode(train.trainColor)?.color ??
+                            Colors.greenAccent.shade400,
                         shape: BoxShape.circle,
                         border: Border.all(color: Theme.of(context).cardColor, width: 2),
                       ),
@@ -662,7 +669,7 @@ class _DashboardScreenState extends State<DashboardScreen> with TickerProviderSt
                           height: 32,
                           child: train.imagePath.isEmpty
                               ? Container(
-                                  color: Theme.of(context).dividerColor.withOpacity(0.1),
+                                  color: Theme.of(context).dividerColor.withValues(alpha: 0.1),
                                   child: const Icon(Icons.train, size: 20),
                                 )
                               : (train.imagePath.startsWith('assets/')
@@ -670,10 +677,31 @@ class _DashboardScreenState extends State<DashboardScreen> with TickerProviderSt
                                   : Image.file(File(train.imagePath), fit: BoxFit.cover)),
                         ),
                       ),
-                      title: Text(
-                        train.name,
-                        style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
-                        overflow: TextOverflow.ellipsis,
+                      title: Row(
+                        children: [
+                          if (TrainLedColors.byCode(train.trainColor) != null) ...[
+                            Container(
+                              width: 10,
+                              height: 10,
+                              decoration: BoxDecoration(
+                                color: TrainLedColors.byCode(train.trainColor)!.color,
+                                shape: BoxShape.circle,
+                                border: Border.all(
+                                  color: Theme.of(context).dividerColor,
+                                  width: 1,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 6),
+                          ],
+                          Expanded(
+                            child: Text(
+                              train.name,
+                              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 14),
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                        ],
                       ),
                       subtitle: Row(
                         children: [
@@ -704,6 +732,7 @@ class _DashboardScreenState extends State<DashboardScreen> with TickerProviderSt
                       selected: _selectedTrain == train,
                       onTap: () {
                         setState(() => _selectedTrain = train);
+                        HandsetManager.instance.focusTrain(train);
                         if (isPortrait) _tabController.animateTo(1);
                       },
                       onLongPress: () => _showTrainOptions(train),
@@ -746,7 +775,7 @@ class _DashboardScreenState extends State<DashboardScreen> with TickerProviderSt
                               borderRadius: BorderRadius.circular(12),
                             ),
                             // Optional: Farben an dein Theme anpassen
-                            backgroundColor: Theme.of(context).colorScheme.primary.withOpacity(0.1),
+                            backgroundColor: Theme.of(context).colorScheme.primary.withValues(alpha: 0.1),
                             foregroundColor: Theme.of(context).colorScheme.primary,
                             elevation: 0,
                           ),

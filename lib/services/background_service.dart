@@ -1,4 +1,5 @@
 import 'dart:isolate'; 
+import 'package:flutter/foundation.dart';
 import 'package:flutter_foreground_task/flutter_foreground_task.dart';
 
 class BackgroundService {
@@ -40,7 +41,7 @@ class MyBackgroundTaskHandler extends TaskHandler {
   // TaskStarter wurde in neueren Versionen entfernt/geändert
   @override
   void onStart(DateTime timestamp, SendPort? sendPort) {
-    print("🚀 Hintergrund-Task gestartet");
+    debugPrint("🚀 Hintergrund-Task gestartet");
   }
 
   @override
@@ -50,6 +51,6 @@ class MyBackgroundTaskHandler extends TaskHandler {
 
   @override
   void onDestroy(DateTime timestamp, SendPort? sendPort) {
-    print("🛑 Hintergrund-Task beendet");
+    debugPrint("🛑 Hintergrund-Task beendet");
   }
 }

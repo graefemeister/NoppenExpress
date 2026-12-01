@@ -1,3 +1,4 @@
+// ignore_for_file: file_names
 import 'dart:async';
 import 'package:flutter/foundation.dart';               
 import 'package:flutter_blue_plus/flutter_blue_plus.dart'; 
@@ -18,13 +19,9 @@ class GenericQuadController extends TrainController {
     
     debugPrint("GenericQuad: Starte Verbindung mit ${config.mac}...");
     device = BluetoothDevice.fromId(config.mac);
+    _allWriteChars.clear();
 
-    device!.connectionState.listen((state) {
-      if (state == BluetoothConnectionState.disconnected && isRunning) {
-        isRunning = false;
-        onStatusChanged?.call();
-      }
-    });
+    attachConnectionStateListener(device!);
 
     try {
       await device!.connect(timeout: const Duration(seconds: 5)); 
@@ -75,10 +72,10 @@ class GenericQuadController extends TrainController {
     while (isRunning && _allWriteChars.isNotEmpty) {
       
       // 1. Wir fragen unsere intelligente Basisklasse nach der Power (-100 bis 100)
-      int powerA = getPowerForRole(config.portSettings['A'] ?? 'none', 'A');
-      int powerB = getPowerForRole(config.portSettings['B'] ?? 'none', 'B');
-      int powerC = getPowerForRole(config.portSettings['C'] ?? 'none', 'C');
-      int powerD = getPowerForRole(config.portSettings['D'] ?? 'none', 'D');
+      int powerA = getPortPower('A');
+      int powerB = getPortPower('B');
+      int powerC = getPortPower('C');
+      int powerD = getPortPower('D');
 
       // 2. Umrechnen in die Bytes für das Generic-Protokoll
       int speedA = _pctToByte(powerA);

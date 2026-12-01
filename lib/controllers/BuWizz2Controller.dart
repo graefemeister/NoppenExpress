@@ -1,3 +1,4 @@
+// ignore_for_file: file_names
 import 'package:flutter/foundation.dart';
 import 'package:flutter_blue_plus/flutter_blue_plus.dart';
 import 'dart:async';
@@ -12,17 +13,21 @@ class BuWizz2Controller extends TrainController {
 
   double? _filteredVoltage;
   DateTime _lastBatteryUpdate = DateTime.fromMillisecondsSinceEpoch(0);
+  StreamSubscription<List<int>>? _notifySubscription;
 
   @override
   Future<void> connectAndInitialize() async {
     device = BluetoothDevice.fromId(config.mac);
 
-    device!.connectionState.listen((state) {
-      if (state == BluetoothConnectionState.disconnected && isRunning) {
-        isRunning = false;
-        onStatusChanged?.call();
-      }
-    });
+    attachConnectionStateListener(
+      device!,
+      onDisconnected: () {
+        _filteredVoltage = null;
+        _lastBatteryUpdate = DateTime.fromMillisecondsSinceEpoch(0);
+        _notifySubscription?.cancel();
+        _notifySubscription = null;
+      },
+    );
 
     await device!.connect();
 
@@ -75,7 +80,8 @@ class BuWizz2Controller extends TrainController {
         // TELEMETRIE: Status Notifications auf writeCharacteristic (0x92d1) aktivieren
         try {
           await writeCharacteristic!.setNotifyValue(true);
-          writeCharacteristic!.onValueReceived.listen((data) {
+          await _notifySubscription?.cancel();
+          _notifySubscription = writeCharacteristic!.onValueReceived.listen((data) {
             // BuWizz 2.0 Device Status Report: Byte 0 ist 0x00, Byte 2 ist Battery Voltage
             // Formel: 3.0V + (data[2] * 0.01V)
             if (data.length >= 8 && data[0] == 0x00 && data[2] > 0) {
@@ -119,8 +125,8 @@ class BuWizz2Controller extends TrainController {
   // Skalierung auf den BuWizz-Bereich (-127 bis 127)
   int _scalePower(int power) {
     if (power == 0) return 0;
-    double scaled = (power.abs() / 100.0) * 127;
-    int result = scaled.toInt().clamp(0, 127);
+    double scaled = (power.abs() / 100.0) * 127.0;
+    int result = scaled.round().clamp(1, 127);
     return power < 0 ? -result : result;
   }
 
@@ -131,21 +137,13 @@ class BuWizz2Controller extends TrainController {
   Future<void> senderLoop() async {
     while (isRunning && writeCharacteristic != null) {
       int getAdjustedPower(String port) {
-        String role = config.portSettings[port] ?? 'none';
+        int power = getPortPower(port);
+        if (power == 0) return 0;
 
-        int power = getPowerForRole(role, port);
-        if (power == 0) {
-          return 0;
-        }
-
-        if (role == 'light_dir') {
-          // Die schonende Umpolung (funktioniert auch beim BuWizz super)
-          return lastDirForward ? power.abs() : -10;
-        }
-
-        if (role == 'light_dir_inv') {
-          // Die schonende Umpolung (funktioniert auch beim BuWizz super)
-          return lastDirForward ? -10 : power.abs();
+        // Schonende Umpolung für bi-polare LEDs am BuWizz 2.0 (maximal -10)
+        final cfg = config.portConfigs[port];
+        if (cfg != null && cfg.behavior == PortBehavior.directional && power < 0) {
+          return power < -10 ? -10 : power;
         }
 
         return power;
@@ -177,6 +175,8 @@ class BuWizz2Controller extends TrainController {
 
   @override
   Future<void> disconnect() async {
+    await _notifySubscription?.cancel();
+    _notifySubscription = null;
     _filteredVoltage = null;
     _lastBatteryUpdate = DateTime.fromMillisecondsSinceEpoch(0);
     await super.disconnect();

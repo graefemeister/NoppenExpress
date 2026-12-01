@@ -1,4 +1,4 @@
-import 'dart:typed_data';
+// ignore_for_file: file_names
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'train_controller.dart';
@@ -43,7 +43,7 @@ class MouldKingRwyController extends TrainController {
   Future<void> senderLoop() async {
     while (isBroadcasting) {
       // 1. Basisklasse berechnet in Ruhe das Ramping und die Umpolung
-      int currentPower = getPowerForRole(config.portSettings['A'] ?? 'none');
+      int currentPower = getPortPower('A');
 
       // 2. Das Protokoll liefert für genau diese Fahrstufe das verschlüsselte Paket
       Uint8List payload = MouldKingRwyProtocol.getDrive(currentPower);

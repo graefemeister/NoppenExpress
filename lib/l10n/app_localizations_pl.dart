@@ -609,6 +609,58 @@ class AppLocalizationsPl extends AppLocalizations {
   String get tuning_battery_cutoff_recommended => 'Zalecane dla LiPo';
 
   @override
+  String get tuning_battery_cutoff_hint =>
+      'Wskazówka: W przypadku standardowych baterii jednorazowych (np. w LEGO Hub) zaleca się \'Wyłączone\' (0%), aby wykorzystać pełną pojemność. W przypadku akumulatorów (LiPo / NiMH, np. w S-Brick lub Circuit Cube) 5–10% chroni przed głębokim rozładowaniem.';
+
+  @override
   String get battery_cutoff_triggered =>
       'Ochrona akumulatora: Pociąg zatrzymany łagodnie z powodu słabej baterii';
+
+  @override
+  String get port_behavior_motor => 'Silnik';
+
+  @override
+  String get port_behavior_toggle => 'Przełącznik';
+
+  @override
+  String get port_behavior_momentary => 'Przycisk chwilowy';
+
+  @override
+  String get port_behavior_directional => 'Kierunkowy';
+
+  @override
+  String get port_behavior_polarity => 'Zmieniacz polaryzacji';
+
+  @override
+  String get port_custom_name => 'Nazwa';
+
+  @override
+  String get port_icon_label => 'Ikona';
+
+  @override
+  String get port_intensity_label => 'Intensywność / Moc';
+
+  @override
+  String get port_fade_label => 'Płynne przejście';
+
+  @override
+  String get port_auto_off_label => 'Auto-stop';
+
+  @override
+  String get port_auto_off_disabled => 'Wył.';
+
+  @override
+  String get port_invert_polarity => 'Odwróć polaryzację';
+
+  @override
+  String get train_color_label => 'Kolor pociągu (LED)';
+
+  @override
+  String get train_color_auto => 'Automatyczny';
+
+  @override
+  String get train_color_hint => 'Kolor diody LED na pilocie i hubie LEGO.';
+
+  @override
+  String get port_keep_on_at_stop => 'Świeć dalej na postoju';
 }

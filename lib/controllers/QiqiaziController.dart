@@ -1,3 +1,4 @@
+// ignore_for_file: file_names
 import 'train_controller.dart';
 import 'package:flutter/foundation.dart';               
 import 'package:flutter_blue_plus/flutter_blue_plus.dart'; 
@@ -10,13 +11,7 @@ class QiqiaziController extends TrainController {
     debugPrint("Qiqiazi: Starte Verbindung zu ${config.mac}...");
     device = BluetoothDevice.fromId(config.mac);
 
-    device!.connectionState.listen((state) {
-      debugPrint("Qiqiazi: Verbindungsstatus geändert: $state");
-      if (state == BluetoothConnectionState.disconnected && isRunning) {
-        isRunning = false;
-        onStatusChanged?.call();
-      }
-    });
+    attachConnectionStateListener(device!);
 
     try {
       await device!.connect().catchError((e) => debugPrint("Qiqiazi: Connect Hinweis: $e")); 
@@ -69,10 +64,10 @@ class QiqiaziController extends TrainController {
     while (isRunning && writeCharacteristic != null) {
       
       // 1. Hole dynamisch die Power (-100 bis +100) für alle 4 Ports
-      int pA = getPowerForRole(config.portSettings['A'] ?? 'none', 'A');
-      int pB = getPowerForRole(config.portSettings['B'] ?? 'none', 'B');
-      int pC = getPowerForRole(config.portSettings['C'] ?? 'none', 'C');
-      int pD = getPowerForRole(config.portSettings['D'] ?? 'none', 'D');
+      int pA = getPortPower('A');
+      int pB = getPortPower('B');
+      int pC = getPortPower('C');
+      int pD = getPortPower('D');
 
       int b5 = 0; int b6 = 0; int b7 = 0; int b8 = 0;
 
@@ -81,24 +76,24 @@ class QiqiaziController extends TrainController {
       if (pA < 0) b5 |= 2;
       if (pB != 0) b5 |= 4; 
 
-      int absA = (pA.abs() * 2.55).toInt().clamp(0, 255);
-      int absB = (pB.abs() * 2.55).toInt().clamp(0, 255);
+      int absA = pA == 0 ? 0 : (pA.abs() * 2.55).round().clamp(1, 255);
+      int absB = pB == 0 ? 0 : (pB.abs() * 2.55).round().clamp(1, 255);
       
       // Hardware-Limit: A und B teilen sich das Geschwindigkeits-Byte! Der höhere Wert gewinnt.
       b6 = (absA > absB) ? absA : absB; 
-      if ((b5 & 4) != 0 && b6 == 0) b6 = absB > 0 ? absB : 255; // Licht leuchtet, aber Motor steht -> PWM gemäß Licht-Power!
+      if ((b5 & 4) != 0 && b6 == 0) b6 = absB.clamp(1, 255); // Licht leuchtet, aber Motor steht -> PWM gemäß Licht-Power!
 
       // --- SLOT 2: Physischer Port C (Licht) & Port D (Motor) ---
       if (pC != 0) b7 |= 1;
       if (pD > 0) b7 |= 8;
       if (pD < 0) b7 |= 4;
 
-      int absC = (pC.abs() * 2.55).toInt().clamp(0, 255);
-      int absD = (pD.abs() * 2.55).toInt().clamp(0, 255);
+      int absC = pC == 0 ? 0 : (pC.abs() * 2.55).round().clamp(1, 255);
+      int absD = pD == 0 ? 0 : (pD.abs() * 2.55).round().clamp(1, 255);
       
       // Hardware-Limit: C und D teilen sich das Geschwindigkeits-Byte!
       b8 = (absC > absD) ? absC : absD; 
-      if ((b7 & 1) != 0 && b8 == 0) b8 = absC > 0 ? absC : 255; // Licht leuchtet, aber Motor steht -> PWM gemäß Licht-Power!
+      if ((b7 & 1) != 0 && b8 == 0) b8 = absC.clamp(1, 255); // Licht leuchtet, aber Motor steht -> PWM gemäß Licht-Power!
 
       await _sendRaw(b5, b6, b7, b8);
       
@@ -113,15 +108,16 @@ class QiqiaziController extends TrainController {
     
     List<int> cmd = [0x5A, 0x6B, 0x02, 0x00, 0x05, b5, b6, b7, b8, 0x01, 0x00];
     int sum = 0;
-    for (int i = 0; i <= 9; i++) sum += cmd[i];
+    for (int i = 0; i <= 9; i++) {
+      sum += cmd[i];
+    }
     cmd[10] = sum & 0xFF;
 
     try {
       await writeCharacteristic!.write(cmd, withoutResponse: false);
     } catch (e) {
       debugPrint("Qiqiazi: Schreibfehler: $e");
-      isRunning = false;
-      onStatusChanged?.call();
+      handleUnexpectedDisconnect();
     }
   }
 

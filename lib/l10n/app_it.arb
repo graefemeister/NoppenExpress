@@ -192,5 +192,22 @@
     "tuning_battery_cutoff_subtitle": "Rallenta dolcemente a 0 quando la batteria scende sotto la soglia. La guida manuale rimane possibile.",
     "tuning_battery_cutoff_disabled": "Disattivato",
     "tuning_battery_cutoff_recommended": "Consigliato per LiPo",
-    "battery_cutoff_triggered": "Protezione batteria: Treno fermato dolcemente per batteria scarica"
+    "tuning_battery_cutoff_hint": "Suggerimento: Per le normali batterie usa e getta (ad es. nell'Hub LEGO) si consiglia 'Disattivato' (0%) per sfruttare la piena capacità. Per le batterie ricaricabili (LiPo / NiMH, ad es. in S-Brick o Circuit Cube), il 5–10% protegge dalla scarica profonda.",
+    "battery_cutoff_triggered": "Protezione batteria: Treno fermato dolcemente per batteria scarica",
+    "port_behavior_motor": "Motore",
+    "port_behavior_toggle": "Interruttore",
+    "port_behavior_momentary": "Pulsante",
+    "port_behavior_directional": "Direzionale",
+    "port_behavior_polarity": "Invertitore di polarità",
+    "port_custom_name": "Etichetta",
+    "port_icon_label": "Icona",
+    "port_intensity_label": "Intensità / Potenza",
+    "port_fade_label": "Dissolvenza",
+    "port_auto_off_label": "Auto-stop",
+    "port_auto_off_disabled": "Off",
+    "port_invert_polarity": "Inverti polarità",
+    "train_color_label": "Colore treno (LED)",
+    "train_color_auto": "Automatico",
+    "train_color_hint": "Colore LED sul telecomando e sull'Hub LEGO.",
+    "port_keep_on_at_stop": "Mantieni acceso da fermo"
 }

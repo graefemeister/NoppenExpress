@@ -1,4 +1,3 @@
-import 'dart:typed_data'; // WICHTIG für Uint8List
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import '../mould_king_40_protocol.dart';

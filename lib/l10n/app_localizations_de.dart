@@ -610,6 +610,58 @@ class AppLocalizationsDe extends AppLocalizations {
   String get tuning_battery_cutoff_recommended => 'Empfohlen für LiPos';
 
   @override
+  String get tuning_battery_cutoff_hint =>
+      'Tipp: Bei herkömmlichen Einweg-Batterien (z. B. im LEGO Hub) wird \'Aus\' (0 %) empfohlen, um die volle Kapazität zu nutzen. Bei Akkus (LiPo / NiMH, z. B. im S-Brick oder Circuit Cube) schützt ein Wert von 5–10 % vor Tiefentladung.';
+
+  @override
   String get battery_cutoff_triggered =>
       'Akkuschutz: Lok wurde wegen schwachem Akku sanft angehalten';
+
+  @override
+  String get port_behavior_motor => 'Motor';
+
+  @override
+  String get port_behavior_toggle => 'Schalter';
+
+  @override
+  String get port_behavior_momentary => 'Taster';
+
+  @override
+  String get port_behavior_directional => 'Richtungsabhängig';
+
+  @override
+  String get port_behavior_polarity => 'Polwender';
+
+  @override
+  String get port_custom_name => 'Bezeichnung';
+
+  @override
+  String get port_icon_label => 'Icon';
+
+  @override
+  String get port_intensity_label => 'Intensität / Leistung';
+
+  @override
+  String get port_fade_label => 'Fading';
+
+  @override
+  String get port_auto_off_label => 'Auto-Stopp';
+
+  @override
+  String get port_auto_off_disabled => 'Aus';
+
+  @override
+  String get port_invert_polarity => 'Polarität invertieren';
+
+  @override
+  String get train_color_label => 'Zugfarbe (LED)';
+
+  @override
+  String get train_color_auto => 'Automatisch';
+
+  @override
+  String get train_color_hint => 'Farbe der LED an Fernbedienung und LEGO Hub.';
+
+  @override
+  String get port_keep_on_at_stop => 'Bei Halt weiterleuchten';
 }

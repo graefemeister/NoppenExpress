@@ -610,6 +610,58 @@ class AppLocalizationsDa extends AppLocalizations {
   String get tuning_battery_cutoff_recommended => 'Anbefalet til LiPo';
 
   @override
+  String get tuning_battery_cutoff_hint =>
+      'Tip: Til almindelige engangsbatterier (f.eks. i LEGO Hub) anbefales \'Fra\' (0 %) for at udnytte den fulde kapacitet. Til genopladelige batterier (LiPo / NiMH, f.eks. i S-Brick eller Circuit Cube) beskytter 5–10 % mod dybafladning.';
+
+  @override
   String get battery_cutoff_triggered =>
       'Batteribeskyttelse: Toget blev standset pga. lavt batteri';
+
+  @override
+  String get port_behavior_motor => 'Motor';
+
+  @override
+  String get port_behavior_toggle => 'Kontakt';
+
+  @override
+  String get port_behavior_momentary => 'Trykknap';
+
+  @override
+  String get port_behavior_directional => 'Retningsafhængig';
+
+  @override
+  String get port_behavior_polarity => 'Polvender';
+
+  @override
+  String get port_custom_name => 'Betegnelse';
+
+  @override
+  String get port_icon_label => 'Ikon';
+
+  @override
+  String get port_intensity_label => 'Intensitet / Effekt';
+
+  @override
+  String get port_fade_label => 'Fading';
+
+  @override
+  String get port_auto_off_label => 'Auto-stop';
+
+  @override
+  String get port_auto_off_disabled => 'Fra';
+
+  @override
+  String get port_invert_polarity => 'Inverter polaritet';
+
+  @override
+  String get train_color_label => 'Togfarve (LED)';
+
+  @override
+  String get train_color_auto => 'Automatisk';
+
+  @override
+  String get train_color_hint => 'LED-farve på fjernbetjening og LEGO Hub.';
+
+  @override
+  String get port_keep_on_at_stop => 'Forbliv tændt ved stop';
 }

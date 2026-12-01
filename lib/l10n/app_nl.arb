@@ -192,5 +192,22 @@
     "tuning_battery_cutoff_subtitle": "Remt rustig af naar 0 zodra de batterij onder de drempelwaarde zakt. Handmatig doorrijden blijft mogelijk.",
     "tuning_battery_cutoff_disabled": "Uit (Gedeactiveerd)",
     "tuning_battery_cutoff_recommended": "Aanbevolen voor LiPo",
-    "battery_cutoff_triggered": "Batterijbescherming: Trein rustig gestopt wegens lage batterij"
+    "tuning_battery_cutoff_hint": "Tip: Voor standaard wegwerpbatterijen (bijv. in de LEGO Hub) wordt 'Uit' (0%) aanbevolen om de volledige capaciteit te benutten. Voor oplaadbare batterijen (LiPo / NiMH, bijv. in S-Brick of Circuit Cube) beschermt 5–10% tegen diepontlading.",
+    "battery_cutoff_triggered": "Batterijbescherming: Trein rustig gestopt wegens lage batterij",
+    "port_behavior_motor": "Motor",
+    "port_behavior_toggle": "Schakelaar",
+    "port_behavior_momentary": "Drukknop",
+    "port_behavior_directional": "Richtingsafhankelijk",
+    "port_behavior_polarity": "Poolomkeerder",
+    "port_custom_name": "Naam",
+    "port_icon_label": "Icoon",
+    "port_intensity_label": "Intensiteit / Vermogen",
+    "port_fade_label": "Fading",
+    "port_auto_off_label": "Auto-stop",
+    "port_auto_off_disabled": "Uit",
+    "port_invert_polarity": "Polariteit omkeren",
+    "train_color_label": "Treinkleur (LED)",
+    "train_color_auto": "Automatisch",
+    "train_color_hint": "LED-kleur op de afstandsbediening en LEGO Hub.",
+    "port_keep_on_at_stop": "Aan laten bij stilstand"
 }

@@ -192,5 +192,22 @@
     "tuning_battery_cutoff_subtitle": "Bremser toget blidt til 0, når batteriniveauet falder under tærsklen. Manuel kørsel er fortsat mulig.",
     "tuning_battery_cutoff_disabled": "Fra (Deaktiveret)",
     "tuning_battery_cutoff_recommended": "Anbefalet til LiPo",
-    "battery_cutoff_triggered": "Batteribeskyttelse: Toget blev standset pga. lavt batteri"
+    "tuning_battery_cutoff_hint": "Tip: Til almindelige engangsbatterier (f.eks. i LEGO Hub) anbefales 'Fra' (0 %) for at udnytte den fulde kapacitet. Til genopladelige batterier (LiPo / NiMH, f.eks. i S-Brick eller Circuit Cube) beskytter 5–10 % mod dybafladning.",
+    "battery_cutoff_triggered": "Batteribeskyttelse: Toget blev standset pga. lavt batteri",
+    "port_behavior_motor": "Motor",
+    "port_behavior_toggle": "Kontakt",
+    "port_behavior_momentary": "Trykknap",
+    "port_behavior_directional": "Retningsafhængig",
+    "port_behavior_polarity": "Polvender",
+    "port_custom_name": "Betegnelse",
+    "port_icon_label": "Ikon",
+    "port_intensity_label": "Intensitet / Effekt",
+    "port_fade_label": "Fading",
+    "port_auto_off_label": "Auto-stop",
+    "port_auto_off_disabled": "Fra",
+    "port_invert_polarity": "Inverter polaritet",
+    "train_color_label": "Togfarve (LED)",
+    "train_color_auto": "Automatisk",
+    "train_color_hint": "LED-farve på fjernbetjening og LEGO Hub.",
+    "port_keep_on_at_stop": "Forbliv tændt ved stop"
 }

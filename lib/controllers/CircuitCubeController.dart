@@ -1,3 +1,4 @@
+// ignore_for_file: file_names
 import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
@@ -25,25 +26,35 @@ class CircuitCubeController extends TrainController {
   // GATT-Write-Serialisierung gegen GATT_BUSY / Kollisionen
   bool _isWriting = false;
   final List<List<int>> _writeQueue = [];
+  final List<StreamSubscription<List<int>>> _notifySubscriptions = [];
 
   CircuitCubeController(super.config);
+
+  void _cancelNotifySubscriptions() {
+    for (final sub in _notifySubscriptions) {
+      sub.cancel();
+    }
+    _notifySubscriptions.clear();
+  }
 
   @override
   Future<void> connectAndInitialize() async {
     device = BluetoothDevice.fromId(config.mac);
+    _cancelNotifySubscriptions();
 
-    device!.connectionState.listen((state) {
-      if (state == BluetoothConnectionState.disconnected && isRunning) {
-        isRunning = false;
+    attachConnectionStateListener(
+      device!,
+      onDisconnected: () {
         _batteryPollTimer?.cancel();
+        _cancelNotifySubscriptions();
         _workingBatteryCmd = null;
         _queryIndex = 0;
         _filteredBatteryLevel = null;
         _writeQueue.clear();
+        _lastSentPortPower.clear();
         _isWriting = false;
-        onStatusChanged?.call();
-      }
-    });
+      },
+    );
 
     int attempts = 0;
     while (attempts < 3) {
@@ -73,12 +84,14 @@ class CircuitCubeController extends TrainController {
           if (c.properties.notify) {
             try {
               await c.setNotifyValue(true);
-              c.onValueReceived.listen((val) {
-                if (val.isNotEmpty && val[0] > 0 && val[0] <= 100) {
-                  _updateBatteryLevel(val[0]);
-                  debugPrint("[CircuitCube] Akku über BLE 0x2A19 Notify empfangen: $batteryLevel%");
-                }
-              });
+              _notifySubscriptions.add(
+                c.onValueReceived.listen((val) {
+                  if (val.isNotEmpty && val[0] > 0 && val[0] <= 100) {
+                    _updateBatteryLevel(val[0]);
+                    debugPrint("[CircuitCube] Akku über BLE 0x2A19 Notify empfangen: $batteryLevel%");
+                  }
+                }),
+              );
             } catch (e) {
               debugPrint("[CircuitCube] Fehler beim Aktivieren von Notify auf 0x2A19: $e");
             }
@@ -103,9 +116,11 @@ class CircuitCubeController extends TrainController {
           } else if (c.uuid.toString().toLowerCase().contains("6e400003")) {
             try {
               await c.setNotifyValue(true);
-              c.onValueReceived.listen((data) {
-                _parseCircuitCubeResponse(data);
-              });
+              _notifySubscriptions.add(
+                c.onValueReceived.listen((data) {
+                  _parseCircuitCubeResponse(data);
+                }),
+              );
               debugPrint("[CircuitCube] Nordic UART TX (6e400003) Benachrichtigungen aktiv");
             } catch (e) {
               debugPrint("[CircuitCube] Fehler beim Aktivieren von 6e400003 Notify: $e");
@@ -279,11 +294,15 @@ class CircuitCubeController extends TrainController {
   void _sendCommand(String channel, int speed) {
     if (writeCharacteristic == null || !isRunning) return;
     String dir = speed >= 0 ? "+" : "-";
-    int cubeSpeed = ((speed.abs() / 100.0) * 255).round().clamp(0, 255);
+    int cubeSpeed = speed == 0
+        ? 0
+        : ((speed.abs() / 100.0) * 255).round().clamp(1, 255);
     String command = "$dir${cubeSpeed.toString().padLeft(3, '0')}${channel.toLowerCase()}";
     
     _safeWrite(command.codeUnits);
   }
+
+  final Map<String, int> _lastSentPortPower = {};
 
   // --- DIE ZENTRALE HARDWARE-METHODE ---
   @override
@@ -293,16 +312,18 @@ class CircuitCubeController extends TrainController {
     List<String> cubePorts = ['A', 'B', 'C'];
 
     for (String port in cubePorts) {
-      String role = config.portSettings[port] ?? 'none';
-      
-      if (role != 'none') {
-        int power = getPowerForRole(role, port);
+      int power = config.portConfigs.containsKey(port) ? getPortPower(port) : 0;
+      if (_lastSentPortPower[port] != power) {
+        _lastSentPortPower[port] = power;
         _sendCommand(port, power);
-      } else {
-        // Falls der Port explizit auf 'none' steht, zur Sicherheit auf 0 setzen
-        _sendCommand(port, 0); 
       }
     }
+  }
+
+  @override
+  void emergencyStop() {
+    _lastSentPortPower.clear();
+    super.emergencyStop();
   }
 
   @override
@@ -314,10 +335,12 @@ class CircuitCubeController extends TrainController {
   Future<void> disconnect() async {
     _batteryPollTimer?.cancel();
     _batteryPollTimer = null;
+    _cancelNotifySubscriptions();
     _workingBatteryCmd = null;
     _queryIndex = 0;
     _filteredBatteryLevel = null;
     _writeQueue.clear();
+    _lastSentPortPower.clear();
     _isWriting = false;
     await super.disconnect();
   }
